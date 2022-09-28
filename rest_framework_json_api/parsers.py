@@ -155,7 +155,8 @@ class JSONParser(parsers.JSONParser):
 
         # Construct the return data
         parsed_data = {"id": data.get("id")} if "id" in data else {}
-        parsed_data["type"] = data.get("type")
+        # Kept under a private key so it doesn't clash with a "type" attribute
+        parsed_data["_resource_type"] = data.get("type")
         parsed_data.update(self.parse_attributes(data))
         parsed_data.update(self.parse_relationships(data))
         parsed_data.update(self.parse_metadata(meta_source))

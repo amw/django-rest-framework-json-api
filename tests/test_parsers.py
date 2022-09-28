@@ -63,7 +63,7 @@ class TestJSONParser:
         result = parse(data, parser_context)
         assert result == {
             "id": "123",
-            "type": "BasicModel",
+            "_resource_type": "BasicModel",
             "test_attribute": "test-value",
             "test_relationship": {"id": "123", "type": "TestRelationship"},
         }
@@ -86,7 +86,17 @@ class TestJSONParser:
             },
         }
         result = parse(data, None)
-        assert result == {"type": "BasicModel"}
+        assert result == {"_resource_type": "BasicModel"}
+
+    def test_parse_does_not_clash_with_type_attribute(self, parse):
+        data = {
+            "data": {
+                "type": "BasicModel",
+                "attributes": {"type": "system"},
+            },
+        }
+        result = parse(data, None)
+        assert result == {"_resource_type": "BasicModel", "type": "system"}
 
     def test_parse_preserves_json_value_field_names(
         self, settings, parse, parser_context
