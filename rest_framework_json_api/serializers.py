@@ -178,14 +178,14 @@ class ResourceTypeConsistencyMixin:
 
     def to_internal_value(self, data):
         # check type consistency
-        if "type" in data:
+        if "_resource_type" in data:
             resource_name = get_resource_name(self.context)
-            if data["type"] != resource_name:
+            if data["_resource_type"] != resource_name:
                 raise Conflict(
                     "The resource object's type ({data_type}) is not the type that "
                     "constitute the collection represented by the endpoint "
                     "({resource_type}).".format(
-                        data_type=data.get("type"), resource_type=resource_name
+                        data_type=data["_resource_type"], resource_type=resource_name
                     )
                 )
 
