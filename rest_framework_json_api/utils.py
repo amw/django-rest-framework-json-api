@@ -184,6 +184,13 @@ def format_resource_type(value, format_type=None, pluralize=None):
     return inflection.pluralize(value) if pluralize else value
 
 
+def get_bound_related_resource_type(field):
+    """`get_related_resource_type` of a bound field, computed once per field."""
+    if "_related_resource_type" not in field.__dict__:
+        field._related_resource_type = get_related_resource_type(field)
+    return field._related_resource_type
+
+
 def get_related_resource_type(relation):
     try:
         return get_resource_type_from_serializer(relation)

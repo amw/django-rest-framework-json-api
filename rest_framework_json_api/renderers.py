@@ -22,8 +22,8 @@ from rest_framework_json_api.utils import (
     format_errors,
     format_field_name,
     format_field_names,
+    get_bound_related_resource_type,
     get_included_resources,
-    get_related_resource_type,
     get_relation_instance,
     get_resource_id,
     get_resource_name,
@@ -158,7 +158,7 @@ class JSONRenderer(renderers.JSONRenderer):
                 continue
 
             source = field.source
-            relation_type = get_related_resource_type(field)
+            relation_type = get_bound_related_resource_type(field)
             relation_instance = None
             relation_data = None
             relation_meta = None

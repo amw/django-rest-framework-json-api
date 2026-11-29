@@ -272,6 +272,12 @@ class ResourceRelatedField(HyperlinkedMixin, PrimaryKeyRelatedField):
         Check to see it this resource has a different resource_name when
         included and return that name, or None
         """
+        # Runs for every related object but is fixed once the field is bound
+        if "_included_resource_type" not in self.__dict__:
+            self._included_resource_type = self._find_included_resource_type()
+        return self._included_resource_type
+
+    def _find_included_resource_type(self):
         field_name = self.field_name or self.parent.field_name
         parent = self.get_parent_serializer()
 
