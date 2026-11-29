@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from contextlib import contextmanager
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from typing import Any
@@ -36,6 +37,28 @@ from rest_framework_json_api.utils import (
 @dataclass
 class IncludedCache:
     by_id: dict[tuple[str, str], Any] = dataclass_field(default_factory=dict)
+    idle_serializers: dict[tuple, list] = dataclass_field(default_factory=dict)
+
+    @contextmanager
+    def serializer(self, serializer_class, instance, many, context):
+        """
+        Lends a serializer built earlier in this render, so its fields aren't
+        rebuilt for every included relation. Fields depend on the class and
+        context, not the instance. Nested use of the same class gets a new one.
+        """
+        idle = self.idle_serializers.setdefault(
+            (serializer_class, many, id(context)), []
+        )
+        if idle:
+            serializer = idle.pop()
+            serializer.instance = instance
+            serializer.__dict__.pop("_data", None)
+        else:
+            serializer = serializer_class(instance, many=many, context=context)
+        try:
+            yield serializer
+        finally:
+            idle.append(serializer)
 
     def add(self, resource):
         resource_type = resource.get("type")
@@ -307,21 +330,23 @@ class JSONRenderer(renderers.JSONRenderer):
         elif many:
             relation_instance = list(relation_instance)
 
-        serializer = serializer_class(relation_instance, many=many, context=context)
-        serializer_data = serializer.data
+        with included_cache.serializer(
+            serializer_class, relation_instance, many, context
+        ) as serializer:
+            serializer_data = serializer.data
 
-        if not serializer_data:
-            return
+            if not serializer_data:
+                return
 
-        relation_type = get_resource_type_from_serializer(serializer_class)
+            relation_type = get_resource_type_from_serializer(serializer_class)
 
-        cls.convert_serializer_data_to_json_api(
-            serializer,
-            serializer_data,
-            relation_type,
-            included_cache,
-            included_resources,
-        )
+            cls.convert_serializer_data_to_json_api(
+                serializer,
+                serializer_data,
+                relation_type,
+                included_cache,
+                included_resources,
+            )
 
     @classmethod
     def extract_meta(cls, serializer, resource):

@@ -79,13 +79,13 @@ def get_serializer_fields(serializer):
         meta = getattr(serializer, "Meta", None)
 
     if fields is not None:
-        meta_fields = getattr(meta, "meta_fields", {})
-        for field in meta_fields:
-            try:
-                fields.pop(field)
-            except KeyError:
-                pass
-        return fields
+        # Leaves the serializer's own fields intact, so it can be used again
+        meta_fields = getattr(meta, "meta_fields", ())
+        if not meta_fields:
+            return fields
+        return {
+            name: field for name, field in fields.items() if name not in meta_fields
+        }
 
 
 def format_field_names(obj, format_type=None):

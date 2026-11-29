@@ -250,3 +250,16 @@ def test_included_array_present_via_jsonapimeta_defaults(
 
     assert included, "Expected included array due to JSONAPIMeta defaults"
     assert any(resource["type"] == "comments" for resource in included)
+
+
+def test_meta_of_every_included_resource(author_factory, comment_factory, client):
+    authors = author_factory.create_batch(3)
+    for author in authors:
+        comment_factory(author=author)
+    response = client.get(reverse("comment-list") + "?include=author&page[size]=10")
+    included = response.json()["included"]
+
+    assert sorted(resource["id"] for resource in included) == sorted(
+        str(author.pk) for author in authors
+    )
+    assert all("initials" in resource["meta"] for resource in included)
